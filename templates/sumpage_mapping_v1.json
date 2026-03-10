@@ -1,0 +1,50 @@
+{
+  "_comment": "Deal_Data cell mapping — Sum. Pg sheet. All cells are on the 'Sum. Pg' worksheet.",
+  "target_sheet": "Sum. Pg",
+  "identity_fields": {
+    "address":            { "cell": "C8",  "type": "str",   "label": "Address",                     "keywords": ["address","street","property address"] },
+    "city":               { "cell": "C9",  "type": "str",   "label": "City",                        "keywords": ["city"] },
+    "state":              { "cell": "C10", "type": "str",   "label": "State",                       "keywords": ["state"] },
+    "zip":                { "cell": "C11", "type": "str",   "label": "Zip",                         "keywords": ["zip","postal","zip code"] },
+    "hillcrest_position": { "cell": "C12", "type": "str",   "label": "Hillcrest Position",          "keywords": ["hillcrest position","our position","position","role","lender position","hold","holding"], "email_only": true, "allowed_values": ["Senior Loan","Mezzanine Loan","B-Note","Preferred Equity","Senior Mezzanine Loan","Junior Mezzanine Loan"] },
+    "property_type":      { "cell": "C13", "type": "str",   "label": "Property Type",               "keywords": ["property type","asset type","product type","use type"] },
+    "yr_built_reno":      { "cell": "C15", "type": "str",   "label": "Yr Built/Reno",               "keywords": ["year built","yr built","vintage","built","renovated","reno"] },
+    "loan_purpose":       { "cell": "C16", "type": "str",   "label": "Loan Purpose",                "keywords": ["loan purpose","purpose","transaction type"], "allowed_values": ["Refinance","Acquisition"] },
+    "source":             { "cell": "C17", "type": "str",   "label": "Source",                      "keywords": ["source","lender","capital source","originator"] },
+    "source_type":        { "cell": "C18", "type": "str",   "label": "Source Type",                 "keywords": ["source type","lender type","capital type"], "allowed_values": ["Broker","Sponsor","Partner","Other"] },
+    "sponsor":            { "cell": "C19", "type": "str",   "label": "Sponsor",                     "keywords": ["sponsor","borrower","guarantor","principal","developer"] },
+    "capital_account":    { "cell": "C20", "type": "str",   "label": "Capital Account",             "keywords": ["capital account","account","fund","vehicle"], "fixed_value": "EQT" },
+    "loan_type":          { "cell": "C21", "type": "str",   "label": "Loan Type (Fixed/Floating)",  "keywords": ["loan type","rate type","fixed","floating","fixed/floating"], "allowed_values": ["Fixed","Floating"] },
+    "term_yr":            { "cell": "C22", "type": "str",   "label": "Term (Yr)",                   "keywords": ["term","loan term","maturity","years","extension"] },
+    "benchmark_index":    { "cell": "C23", "type": "str",   "label": "Benchmark Index",             "keywords": ["benchmark","index","sofr","treasury","libor","prime"], "allowed_values": ["1M Term SOFR","3M Term SOFR","5Y Treasury","7Y Treasury","10Y Treasury"] },
+    "senior_loan_rate":   { "cell": "C35", "type": "num",   "label": "Senior Loan Rate (%)",         "keywords": ["senior rate","loan rate","interest rate","coupon","rate","all-in rate","all in rate"], "email_only": true },
+    "mezzanine_rate":     { "cell": "C36", "type": "num",   "label": "Mezzanine Rate (%)",            "keywords": ["mezz rate","mezzanine rate","sub rate","subordinate rate"], "email_only": true },
+    "junior_mezz_rate":   { "cell": "C37", "type": "num",   "label": "Junior Mezz Rate (%)",          "keywords": ["junior mezz rate","junior mezzanine rate","preferred equity rate","pref rate"], "email_only": true }
+  },
+  "capital_stack_fields": {
+    "senior_loan_initial":    { "cell": "G6",  "type": "num", "label": "Senior Loan — Initial Funding",        "keywords": ["senior loan","senior","first mortgage","1st mortgage"] },
+    "senior_loan_future":     { "cell": "H6",  "type": "num", "label": "Senior Loan — Future Funding",         "keywords": ["senior loan future","future funding senior"] },
+    "mezzanine_initial":      { "cell": "G7",  "type": "num", "label": "Mezzanine — Initial Funding",          "keywords": ["mezzanine","mezz","subordinate","sub debt"] },
+    "mezzanine_future":       { "cell": "H7",  "type": "num", "label": "Mezzanine — Future Funding",           "keywords": ["mezzanine future","future funding mezz"] },
+    "junior_mezz_initial":    { "cell": "G8",  "type": "num", "label": "Junior Mezz — Initial Funding",        "keywords": ["junior mezz","junior mezzanine","preferred equity"] },
+    "junior_mezz_future":     { "cell": "H8",  "type": "num", "label": "Junior Mezz — Future Funding",         "keywords": ["junior mezz future","junior mezzanine future"] }
+  },
+  "transaction_cost_fields": {
+    "purchase_initial":      { "cell": "G13", "type": "num", "label": "Purchase Price / Existing Debt — Initial", "keywords": ["purchase price","acquisition price","purchase","sale price","existing debt","existing loan","existing mortgage","loan payoff","payoff amount","current loan balance","outstanding balance"] },
+    "purchase_future":       { "cell": "H13", "type": "num", "label": "Purchase Price — Future",              "keywords": ["purchase price future","future purchase"] },
+    "architecture_initial":  { "cell": "G14", "type": "num", "label": "Architecture/Soft Costs — Initial",    "keywords": ["architecture","architect","soft costs","design fees"] },
+    "architecture_future":   { "cell": "H14", "type": "num", "label": "Architecture/Soft Costs — Future",     "keywords": ["architecture future","soft costs future"] },
+    "capex_initial":         { "cell": "G15", "type": "num", "label": "Capital Expenditures — Initial",       "keywords": ["capital expenditures","capex","capital ex","renovation budget","rehab"] },
+    "capex_future":          { "cell": "H15", "type": "num", "label": "Capital Expenditures — Future",        "keywords": ["capex future","capital ex future","future capex"] },
+    "estimated_initial":     { "cell": "G16", "type": "num", "label": "Estimated Costs — Initial",            "keywords": ["estimated costs","estimated","contingency","other costs"] },
+    "estimated_future":      { "cell": "H16", "type": "num", "label": "Estimated Costs — Future",             "keywords": ["estimated future","other costs future"] },
+    "closing_initial":       { "cell": "G17", "type": "num", "label": "Closing & Financing — Initial",        "keywords": ["closing costs","closing","financing costs","loan fees","origination"] },
+    "closing_future":        { "cell": "H17", "type": "num", "label": "Closing & Financing — Future",         "keywords": ["closing future","financing future"] },
+    "title_initial":         { "cell": "G18", "type": "num", "label": "Title/Recording — Initial",            "keywords": ["title","recording","title insurance","recording fees"] },
+    "title_future":          { "cell": "H18", "type": "num", "label": "Title/Recording — Future",             "keywords": ["title future","recording future"] },
+    "sofr_cap_initial":      { "cell": "G19", "type": "num", "label": "SOFR Cap — Initial",                   "keywords": ["sofr cap","rate cap","interest rate cap","cap premium"] },
+    "sofr_cap_future":       { "cell": "H19", "type": "num", "label": "SOFR Cap — Future",                    "keywords": ["sofr cap future","rate cap future"] },
+    "other_initial":         { "cell": "G20", "type": "num", "label": "Other — Initial",                      "keywords": ["other","miscellaneous","misc"] },
+    "other_future":          { "cell": "H20", "type": "num", "label": "Other — Future",                       "keywords": ["other future","misc future"] }
+  }
+}

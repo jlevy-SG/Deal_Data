@@ -1,0 +1,44 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.egg-info/
+dist/
+build/
+*.egg
+.eggs/
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Run outputs — contain real deal data, file paths, and financial details
+runs/*/
+runs/*.json
+
+# Keep the runs/ folder itself
+!runs/.gitkeep
+
+# Temp / local files
+*.log
+*.tmp
+temp_*.json
+test_request.json
+*_request.json
+
+# Excel model files — never commit actual deal models
+*.xlsm
+*.xlsx
+*.xls
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE
+.vscode/settings.json
+.idea/

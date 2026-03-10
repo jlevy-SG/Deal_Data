@@ -1,0 +1,23 @@
+{
+  "_comment": "Sample Deal_Data run request. Copy and edit for each deal.",
+  "run_id": "atria-001",
+  "deal_id": "Atria at Prestonwood",
+  "model_file_path": "C:\\path\\to\\Deals\\Your Deal Name\\Model\\Your Deal Name.xlsm",
+
+  "mapping_file_path": null,
+  "deal_folder_path": null,
+  "om_folder_path": null,
+
+  "spreadsheet_paths": [],
+
+  "run_email": true,
+  "run_om": true,
+  "run_spreadsheet": true,
+
+  "email_folder_name": "Inbox",
+  "email_max_results": 10,
+
+  "overwrite_existing": false,
+
+  "openai_model": null
+}

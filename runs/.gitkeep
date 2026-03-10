@@ -1,0 +1,2 @@
+# Run outputs are excluded from git. See .gitignore.
+# Place your deal-specific request JSON files here (they will not be committed).

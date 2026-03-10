@@ -1,0 +1,17 @@
+# Deal_Data requirements
+# Install: pip install -r requirements.txt
+
+# Core Excel I/O
+openpyxl>=3.1.0
+
+# PDF text extraction
+pypdf>=4.0.0
+
+# Outlook COM automation (Windows only)
+pywin32>=306
+
+# OpenAI (optional — AI fallback for OM extraction)
+openai>=1.30.0
+
+# Windows Credential Store for API key storage (optional)
+keyring>=24.0.0
