@@ -25,6 +25,53 @@ SOURCE = "spreadsheet"
 _SEARCH_RIGHT = 3
 _SEARCH_DOWN = 2
 
+# ---------------------------------------------------------------------------
+# Sheet / file exclusion lists
+# Sheets and files that contain stale comparison data, historical prices,
+# or financial projections should NOT be used for S&U / deal-term extraction.
+# ---------------------------------------------------------------------------
+_EXCLUDED_SHEET_NAMES: frozenset[str] = frozenset({
+    "basis", "assumptions", "input", "inputs",
+    "rent roll", "rentroll", "rent comp", "rent comps",
+    "sale comp", "sale comps", "sales comp", "sales comps",
+    "income statement", "income", "p&l", "proforma",
+    "cash flow", "cashflow", "cf", "dcf",
+    "amort", "amortization", "debt schedule",
+    "t12", "t6", "t3", "trailing",
+    "market", "demographics", "demographic",
+    "costar", "comp", "comps",
+    "tax", "expenses", "opex", "operating expenses",
+    "depreciation", "cap rate",
+    # Analysis / projection sheets — not S&U or deal-level data
+    "waterfall", "scenario", "scenarios",
+    "acquisition loan schedule", "supplemental loan schedule",
+    "refinancing loan schedule",
+    "pref. equity", "preferred equity", "pref equity",
+})
+
+_EXCLUDED_FILE_KEYWORDS: list[str] = [
+    "basis", "comp", "costar", "market report",
+    "demographic", "rent roll", "rentroll",
+]
+
+
+def _is_excluded_sheet(sheet_name: str) -> bool:
+    """Return True if a sheet name is on the exclusion list."""
+    norm = sheet_name.strip().lower()
+    if norm in _EXCLUDED_SHEET_NAMES:
+        return True
+    # Also exclude sheets whose name contains an excluded keyword
+    for excl in _EXCLUDED_SHEET_NAMES:
+        if excl in norm:
+            return True
+    return False
+
+
+def _is_excluded_file(path: Path) -> bool:
+    """Return True if a file name suggests it's not a deal-level document."""
+    name_lower = path.stem.lower()
+    return any(kw in name_lower for kw in _EXCLUDED_FILE_KEYWORDS)
+
 
 # ---------------------------------------------------------------------------
 # Public entry point
@@ -42,6 +89,9 @@ def extract_from_spreadsheets(
     all_candidates: list[dict[str, Any]] = []
     for path in paths:
         ext = path.suffix.lower()
+        if _is_excluded_file(path):
+            print(f"  [spreadsheet] SKIPPED (excluded file): {path.name}", flush=True)
+            continue
         try:
             print(f"  [spreadsheet] scanning: {path.name}", flush=True)
             if ext == ".csv":
@@ -76,6 +126,8 @@ def _extract_excel(path: Path, field_config: dict[str, dict]) -> list[dict[str, 
     keyword_map = _build_keyword_map(field_config)
 
     for sheet_name in wb.sheetnames:
+        if _is_excluded_sheet(sheet_name):
+            continue
         try:
             ws = wb[sheet_name]
         except Exception:

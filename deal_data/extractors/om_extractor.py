@@ -58,6 +58,12 @@ _PATTERNS: dict[str, list[str]] = {
     "loan_purpose": [
         r"(?:loan purpose|transaction type|purpose)[:\s]+(acquisition|refinance|refi|bridge|construction|value.add|lease.up|stabilized)[^\n]{0,30}",
         r"\b(acquisition|refinance|construction|bridge|value.add)\s+(?:loan|financing|bridge)\b",
+        # Refinance-indicating phrases
+        r"(repayment\s+of\s+(?:existing\s+)?(?:debt|mortgage|loan|indebtedness))",
+        r"(retire\s+(?:existing\s+)?(?:debt|mortgage|loan))",
+        r"(pay\s*(?:off|down)\s+(?:the\s+)?(?:existing\s+)?(?:debt|mortgage|loan))",
+        r"(refinanc(?:e|ing)\s+(?:of\s+)?(?:the\s+)?(?:existing\s+)?(?:debt|mortgage|loan|property))",
+        r"(debt\s+repayment|mortgage\s+repayment|loan\s+repayment)",
     ],
     "source": [
         r"(?:lender|capital source|originator|senior lender)[:\s]+([A-Za-z][^\n]{2,60})",
@@ -113,6 +119,8 @@ _PATTERNS: dict[str, list[str]] = {
         r"(?:asking price|list price|offering price):\s*(" + _DOLLAR + r")",
         # Narrative: 'purchasing the property for $X' — only match totals ($1M+)
         r"purchasing (?:the property|it) for (\$[\d,]+(?:\.\d+)?\s*(?:million|mm|m)?)",
+        # Refinance: existing debt / loan payoff (used when loan_purpose is Refinance)
+        r"(?:existing debt|existing loan|loan payoff|payoff amount|current balance|outstanding balance|existing mortgage|debt payoff|outstanding debt|current loan balance|current debt):\s*(" + _DOLLAR + r")",
     ],
     "capex_initial": [
         # NOTE: capex_initial regex is intentionally empty.
@@ -213,7 +221,18 @@ def _regex_extract(
                 continue
             return {"value": coerced, "snippet": match.group(0).strip()}
         else:
-            return {"value": raw, "snippet": match.group(0).strip()}
+            value = raw
+            # Normalize loan_purpose — map refinance-related phrases
+            if field_key == "loan_purpose":
+                v = value.lower()
+                _REFI_INDICATORS = (
+                    "repayment", "retire", "payoff", "pay off", "pay down",
+                    "refinanc", "refi", "debt repayment", "mortgage repayment",
+                    "loan repayment",
+                )
+                if any(ind in v for ind in _REFI_INDICATORS):
+                    value = "Refinance"
+            return {"value": value, "snippet": match.group(0).strip()}
     return None
 
 

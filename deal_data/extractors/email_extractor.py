@@ -5,9 +5,14 @@ email_extractor.py — Extract deal facts from Outlook emails.
 
 Reuses Greenlight_Memo's win32com-based email scraping approach, extending it
 to pull structured field values via targeted regex over email bodies.
+
+Includes image extraction for S&U tables embedded as inline images in emails,
+which are sent to GPT-4o vision for OCR.
 """
 
+import base64
 import re
+import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -49,6 +54,14 @@ _EMAIL_PATTERNS: dict[str, list[str]] = {
     ],
     "loan_purpose": [
         r"(?:loan purpose|purpose)[:\s]+(acquisition|refinance|refi|bridge|construction|value.add)[^\n]{0,30}",
+        # Refinance-indicating phrases
+        r"(repayment\s+of\s+(?:existing\s+)?(?:debt|mortgage|loan|indebtedness))",
+        r"(retire\s+(?:existing\s+)?(?:debt|mortgage|loan))",
+        r"(pay\s*(?:off|down)\s+(?:the\s+)?(?:existing\s+)?(?:debt|mortgage|loan))",
+        r"(refinanc(?:e|ing)\s+(?:of\s+)?(?:the\s+)?(?:existing\s+)?(?:debt|mortgage|loan|property))",
+        r"(debt\s+repayment|mortgage\s+repayment|loan\s+repayment)",
+        # Standalone "Refi" or "Refinance" in subject lines / body (e.g. "Denver Refi")
+        r"\b(refi(?:nance)?)\b",
     ],
     "source": [
         r"(?:lender|bank|capital source)[:\s]+([A-Za-z][^\n]{2,50})",
@@ -113,7 +126,7 @@ _EMAIL_PATTERNS: dict[str, list[str]] = {
         r"(?:senior\s+(?:loan\s+)?rate|all[\-\s]in\s+rate|interest\s+rate|coupon|rate)[:\s]+"
         r"(\d{1,2}\.\d{1,3})\s*%?",
         r"all[\-\s]in\s+(?:rate\s+of\s+)?(\d{1,2}\.\d{1,3})\s*%",
-        # Spread as percentage: "SOFR + 3.50%" / "spread: 3.50%" / "pricing: +3.50%"
+        # SOFR + spread pattern — also proves floating rate
         r"(?:sofr|benchmark)\s*\+\s*(\d{1,2}\.\d{1,3})\s*%",
         r"(?:spread|margin|pricing)[:\s\+]+(\d{1,2}\.\d{1,3})\s*%",
         r"\+(\d{1,2}\.\d{1,3})\s*%\s+(?:over|above)\s+(?:sofr|benchmark)",
@@ -135,15 +148,44 @@ _EMAIL_PATTERNS: dict[str, list[str]] = {
     "senior_loan_initial": [
         r"(?:senior loan|loan amount|loan size|total loan)[:\s]+(" + _DOLLAR + r")",
         r"(?:asking|request(?:ing)?)\s+(" + _DOLLAR + r")\s+(?:senior|loan|bridge)",
+        # CRE subject-line convention: "$14MM - Denver Refi" / "$25M Bridge"
+        # Dollar amount within 60 chars of refi/bridge/loan/acquisition context
+        r"(" + _DOLLAR + r")\s*[\-–—,\s]{0,5}(?:[A-Za-z\s]{0,40})"
+        r"(?:refi(?:nance)?|bridge|loan|acquisition|mezz|construction)\b",
+        r"(?:refi(?:nance)?|bridge|loan|acquisition|construction)\s*[\-–—,\s]{0,5}"
+        r"(" + _DOLLAR + r")",
+    ],
+    "senior_loan_future": [
+        r"(?:future funding|future draw|holdback|earnout)[:\s]+(" + _DOLLAR + r")",
     ],
     "mezzanine_initial": [
         r"(?:mezz|mezzanine)[:\s]+(" + _DOLLAR + r")",
     ],
     "purchase_initial": [
         r"(?:purchase price|asking price|acquisition price)[:\s]+(" + _DOLLAR + r")",
+        # Refinance: existing debt / loan payoff
+        r"(?:existing debt|existing loan|loan payoff|payoff amount|current balance|outstanding balance|existing mortgage|current debt)[:\s]+(" + _DOLLAR + r")",
+    ],
+    "architecture_initial": [
+        r"(?:soft cost|architecture|a&e|design fee|engineering|professional fee)[:\s]+(" + _DOLLAR + r")",
     ],
     "capex_initial": [
-        r"(?:capex|renovation|rehab|improvement|capital ex)[:\s]+(" + _DOLLAR + r")",
+        r"(?:capex|renovation|rehab|improvement|capital ex|hard cost|construction cost)[:\s]+(" + _DOLLAR + r")",
+    ],
+    "capex_future": [
+        r"(?:capex|renovation|rehab|improvement|capital ex)[^\n]{0,40}(?:future|holdback)[:\s]+(" + _DOLLAR + r")",
+    ],
+    "estimated_initial": [
+        r"(?:interest reserve|operating reserve|contingency|replacement reserve|debt service reserve|estimated cost)[:\s]+(" + _DOLLAR + r")",
+    ],
+    "closing_initial": [
+        r"(?:closing cost|financing cost|loan fee|origination|closing & financing|closing and financing)[:\s]+(" + _DOLLAR + r")",
+    ],
+    "title_initial": [
+        r"(?:title|recording|title insurance|title/misc)[:\s]+(" + _DOLLAR + r")",
+    ],
+    "sofr_cap_initial": [
+        r"(?:sofr cap|rate cap|interest rate cap|cap premium)[:\s]+(" + _DOLLAR + r")",
     ],
 }
 
@@ -160,17 +202,21 @@ def extract_from_emails(
     max_items: int = 500,
     max_results: int = 10,
     extra_keywords: list[str] | None = None,
-) -> list[dict[str, Any]]:
+) -> tuple[list[dict[str, Any]], list[str], list[dict[str, Any]]]:
     """
     Scrape Outlook for emails related to this deal and extract field values.
-    Returns empty list if Outlook COM is unavailable.
+    Returns (candidates, email_bodies, email_images):
+      - candidates: regex-extracted field values
+      - email_bodies: combined subject+body strings for AI context
+      - email_images: base64-encoded inline images for vision OCR
+    Returns ([], [], []) if Outlook COM is unavailable.
 
     extra_keywords: additional words to match on (address, lender name, etc.)
     that won't appear in the deal folder name but do appear in broker emails.
     """
     emails = _scrape_emails(deal_name, model_name, folder_name, max_items, max_results, extra_keywords or [])
     if not emails:
-        return []
+        return [], [], []
 
     all_candidates: list[dict[str, Any]] = []
     for email in emails:
@@ -186,6 +232,17 @@ def extract_from_emails(
             hit = _regex_extract_email(field_key, combined_text, field_type)
             if hit is None:
                 continue
+
+            # Normalize loan_purpose — map refinance-related phrases
+            if field_key == "loan_purpose" and isinstance(hit["value"], str):
+                v = hit["value"].strip().lower()
+                _REFI_INDICATORS = (
+                    "repayment", "retire", "payoff", "pay off", "pay down",
+                    "refinanc", "refi", "debt repayment", "mortgage repayment",
+                    "loan repayment",
+                )
+                if any(ind in v for ind in _REFI_INDICATORS):
+                    hit["value"] = "Refinance"
 
             # Normalize benchmark_index to exact allowed values
             if field_key == "benchmark_index" and isinstance(hit["value"], str):
@@ -209,7 +266,55 @@ def extract_from_emails(
                 "source_file": f"Outlook:{email.get('subject', '')} ({received})",
             })
 
-    return all_candidates
+        # ---- Implicit signals from email body ----
+        # If the email mentions "SOFR + <rate>", that proves:
+        #   a) benchmark_index = SOFR (already captured above)
+        #   b) loan_type = Floating (emit a high-confidence candidate)
+        _sofr_plus = re.search(
+            r"\bsofr\s*\+\s*\d", combined_text, re.IGNORECASE
+        )
+        if _sofr_plus:
+            all_candidates.append({
+                "field_key": "loan_type",
+                "value": "Floating",
+                "confidence": REGEX_CONFIDENCE * email.get("score", 0.7),
+                "raw_snippet": _sofr_plus.group(0).strip(),
+                "source": SOURCE,
+                "source_file": f"Outlook:{email.get('subject', '')} ({received})",
+            })
+
+    # Collect email bodies for AI resolver context (so it can see S&U tables etc.)
+    email_bodies: list[str] = []
+    for email in emails[:5]:  # top 5 most relevant
+        body = email.get("body", "")
+        subject = email.get("subject", "")
+        if body.strip():
+            email_bodies.append(f"[Email: {subject}]\n{body[:4000]}")
+
+    # ---- Extract inline images from top emails (for vision OCR) ----
+    # Deduplicate by content hash — forwarded/replied emails often carry the
+    # same inline images, and we don't want to send duplicates to the vision API.
+    email_images: list[dict[str, Any]] = []
+    seen_b64_prefix: set[str] = set()  # first 200 chars of base64 = unique ID
+    for email in emails[:3]:  # top 3 most relevant — limit API calls
+        images = email.get("images", [])
+        for img in images:
+            b64_prefix = img["data_b64"][:200]
+            if b64_prefix in seen_b64_prefix:
+                continue  # duplicate image from forwarded/replied email
+            seen_b64_prefix.add(b64_prefix)
+            email_images.append({
+                "data_b64": img["data_b64"],
+                "mime_type": img["mime_type"],
+                "filename": img.get("filename", "inline_image"),
+                "size_bytes": img.get("size_bytes", 0),
+                "email_subject": email.get("subject", ""),
+            })
+
+    if email_images:
+        print(f"  [email] Extracted {len(email_images)} image(s) from top emails for vision OCR", flush=True)
+
+    return all_candidates, email_bodies, email_images
 
 
 # ---------------------------------------------------------------------------
@@ -287,17 +392,120 @@ def _scrape_emails(
                 "received_time": received,
                 "sender":        sender,
                 "score":         round(score, 4),
+                "_com_item":     item,  # keep COM ref for image extraction
             })
 
     matches.sort(key=lambda r: r["score"], reverse=True)
-    top = matches[:3]
+    top = matches[:max_results]
+
+    # ---- Extract inline images from top matches ----
+    for m in top[:3]:  # only top 3 to limit overhead
+        m["images"] = _extract_images_from_item(m.pop("_com_item", None))
+
+    # Drop COM refs from remaining matches (not needed)
+    for m in top[3:]:
+        m.pop("_com_item", None)
+
+    top_display = top[:3]
     print(
         f"  [email] deal='{deal_name}'  folders_searched={len(folders)}"
         f"  total_matches={len(matches)}"
-        + (f"  top_matches={[(m['subject'][:60], round(m['score'],2)) for m in top]}" if top else "  (no matches — check deal name vs email subject/body)")
+        + (f"  top_matches={[(m['subject'][:60], round(m['score'],2)) for m in top_display]}" if top_display else "  (no matches — check deal name vs email subject/body)")
         , flush=True
     )
-    return matches[:max_results]
+    return top
+
+
+# ---------------------------------------------------------------------------
+# Image extraction from Outlook COM items
+# ---------------------------------------------------------------------------
+
+# Minimum image size (bytes) to consider — skip tiny signature icons but
+# capture small S&U / capital stack graphics (often 5-10KB in broker emails)
+_MIN_IMAGE_BYTES = 3_000  # 3 KB
+# Maximum image size to send to vision API (avoid huge screenshots)
+_MAX_IMAGE_BYTES = 10_000_000  # 10 MB
+# Image MIME types to extract
+_IMAGE_EXTENSIONS: dict[str, str] = {
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".gif": "image/gif",
+    ".bmp": "image/bmp",
+    ".tiff": "image/tiff",
+    ".tif": "image/tiff",
+    ".webp": "image/webp",
+}
+
+
+def _extract_images_from_item(com_item: Any) -> list[dict[str, Any]]:
+    """
+    Extract inline and attached images from an Outlook mail item.
+
+    Returns a list of dicts with keys:
+      - data_b64: base64-encoded image data
+      - mime_type: MIME type string
+      - filename: original filename
+      - size_bytes: size in bytes
+
+    Filters out small images (signatures/logos) and non-image attachments.
+    """
+    if com_item is None:
+        return []
+
+    images: list[dict[str, Any]] = []
+    tmp_dir = Path(tempfile.gettempdir()) / "deal_data_email_images"
+    tmp_dir.mkdir(parents=True, exist_ok=True)
+
+    try:
+        attachments = com_item.Attachments
+        if not attachments or attachments.Count == 0:
+            return []
+
+        for i in range(1, attachments.Count + 1):  # COM is 1-indexed
+            try:
+                att = attachments.Item(i)
+                filename = str(getattr(att, "FileName", "") or "")
+                if not filename:
+                    continue
+
+                ext = Path(filename).suffix.lower()
+                mime_type = _IMAGE_EXTENSIONS.get(ext)
+                if not mime_type:
+                    continue  # skip non-image attachments
+
+                # Save to temp file to read bytes
+                tmp_path = tmp_dir / f"att_{i}_{filename}"
+                att.SaveAsFile(str(tmp_path))
+
+                size = tmp_path.stat().st_size
+                if size < _MIN_IMAGE_BYTES:
+                    tmp_path.unlink(missing_ok=True)
+                    continue  # too small — likely a logo or icon
+                if size > _MAX_IMAGE_BYTES:
+                    tmp_path.unlink(missing_ok=True)
+                    continue  # too large
+
+                data = tmp_path.read_bytes()
+                tmp_path.unlink(missing_ok=True)
+
+                images.append({
+                    "data_b64": base64.b64encode(data).decode("ascii"),
+                    "mime_type": mime_type,
+                    "filename": filename,
+                    "size_bytes": size,
+                })
+            except Exception:
+                continue  # skip problematic attachments
+
+    except Exception as exc:
+        print(f"  [email] Image extraction error: {exc}", flush=True)
+
+    if images:
+        desc = [(img["filename"], f"{img['size_bytes']/1024:.0f}KB") for img in images]
+        print(f"  [email] Found {len(images)} image(s): {desc}", flush=True)
+
+    return images
 
 
 def _get_folder(namespace: Any, folder_name: str) -> Any:

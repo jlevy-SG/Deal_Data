@@ -266,15 +266,6 @@ Private Function FindDealDataDir() As String
         Exit Function
     End If
 
-    ' Last resort: try the known absolute path
-    Dim absolute As String
-    absolute = "C:\Users\JonahLevy\Saluda Grade Advisory LLC\Saluda Grade CRE - Deals\Deals\" & _
-               AUTOMATIONS_FOLDER_NAME & "\" & DEAL_DATA_FOLDER_NAME
-    If fso.FolderExists(absolute) Then
-        FindDealDataDir = absolute
-        Exit Function
-    End If
-
     FindDealDataDir = ""
 End Function
 

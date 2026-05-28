@@ -30,21 +30,28 @@
     "junior_mezz_future":     { "cell": "H8",  "type": "num", "label": "Junior Mezz — Future Funding",         "keywords": ["junior mezz future","junior mezzanine future"] }
   },
   "transaction_cost_fields": {
-    "purchase_initial":      { "cell": "G13", "type": "num", "label": "Purchase Price / Existing Debt — Initial", "keywords": ["purchase price","acquisition price","purchase","sale price","existing debt","existing loan","existing mortgage","loan payoff","payoff amount","current loan balance","outstanding balance"] },
+    "purchase_initial":      { "cell": "G13", "type": "num", "label": "Purchase Price / Existing Debt — Initial", "keywords": ["purchase price","acquisition price","purchase","sale price","existing debt","existing loan","existing mortgage","loan payoff","payoff amount","current loan balance","outstanding balance","current debt","payoff existing"] },
     "purchase_future":       { "cell": "H13", "type": "num", "label": "Purchase Price — Future",              "keywords": ["purchase price future","future purchase"] },
     "architecture_initial":  { "cell": "G14", "type": "num", "label": "Architecture/Soft Costs — Initial",    "keywords": ["architecture","architect","soft costs","design fees"] },
     "architecture_future":   { "cell": "H14", "type": "num", "label": "Architecture/Soft Costs — Future",     "keywords": ["architecture future","soft costs future"] },
     "capex_initial":         { "cell": "G15", "type": "num", "label": "Capital Expenditures — Initial",       "keywords": ["capital expenditures","capex","capital ex","renovation budget","rehab"] },
     "capex_future":          { "cell": "H15", "type": "num", "label": "Capital Expenditures — Future",        "keywords": ["capex future","capital ex future","future capex"] },
-    "estimated_initial":     { "cell": "G16", "type": "num", "label": "Estimated Costs — Initial",            "keywords": ["estimated costs","estimated","contingency","other costs"] },
+    "estimated_initial":     { "cell": "G16", "type": "num", "label": "Estimated Costs — Initial",            "keywords": ["estimated costs","estimated","contingency","other costs","interest reserve","interest escrow","debt service reserve","operating reserve","replacement reserve"] },
     "estimated_future":      { "cell": "H16", "type": "num", "label": "Estimated Costs — Future",             "keywords": ["estimated future","other costs future"] },
-    "closing_initial":       { "cell": "G17", "type": "num", "label": "Closing & Financing — Initial",        "keywords": ["closing costs","closing","financing costs","loan fees","origination"] },
+    "closing_initial":       { "cell": "G17", "type": "num", "label": "Closing & Financing — Initial",        "keywords": ["closing costs","closing","financing costs","loan fees","origination","lender fee","new lender fee","brokerage fee","broker fee","legal","mortgage broker fee"] },
     "closing_future":        { "cell": "H17", "type": "num", "label": "Closing & Financing — Future",         "keywords": ["closing future","financing future"] },
     "title_initial":         { "cell": "G18", "type": "num", "label": "Title/Recording — Initial",            "keywords": ["title","recording","title insurance","recording fees"] },
     "title_future":          { "cell": "H18", "type": "num", "label": "Title/Recording — Future",             "keywords": ["title future","recording future"] },
     "sofr_cap_initial":      { "cell": "G19", "type": "num", "label": "SOFR Cap — Initial",                   "keywords": ["sofr cap","rate cap","interest rate cap","cap premium"] },
     "sofr_cap_future":       { "cell": "H19", "type": "num", "label": "SOFR Cap — Future",                    "keywords": ["sofr cap future","rate cap future"] },
-    "other_initial":         { "cell": "G20", "type": "num", "label": "Other — Initial",                      "keywords": ["other","miscellaneous","misc"] },
-    "other_future":          { "cell": "H20", "type": "num", "label": "Other — Future",                       "keywords": ["other future","misc future"] }
+    "other_initial":         { "cell": "G20", "type": "num", "label": "Other — Initial",                      "keywords": ["other","miscellaneous","misc","third party","third parties","non-profit","nonprofit","start-up","appraisal","environmental","survey"] },
+    "other_future":          { "cell": "H20", "type": "num", "label": "Other — Future",                       "keywords": ["other future","misc future"] },
+    "purchase_label":        { "cell": "F13", "type": "str", "label": "Uses Row 13 Label",                     "keywords": [] },
+    "architecture_label":    { "cell": "F14", "type": "str", "label": "Uses Row 14 Label",                     "keywords": [] },
+    "capex_label":           { "cell": "F15", "type": "str", "label": "Uses Row 15 Label",                     "keywords": [] },
+    "estimated_label":       { "cell": "F16", "type": "str", "label": "Uses Row 16 Label",                     "keywords": [] },
+    "closing_label":         { "cell": "F17", "type": "str", "label": "Uses Row 17 Label",                     "keywords": [] },
+    "title_label":           { "cell": "F18", "type": "str", "label": "Uses Row 18 Label",                     "keywords": [] },
+    "sofr_cap_label":        { "cell": "F19", "type": "str", "label": "Uses Row 19 Label",                     "keywords": [] }
   }
 }
